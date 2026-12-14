@@ -1,115 +1,177 @@
-(() => {
-  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* S P Nelson Roofing: menu, header, hero entrance, reveals, services preview, lightbox, form */
+(function () {
+  var doc = document.documentElement;
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // Header: a quiet shadow once the page scrolls, and the active section in the nav.
-  const header = document.querySelector('.site-header');
-  const onScroll = () => header && header.classList.toggle('scrolled', window.scrollY > 8);
+  // Hero entrance: starts once fonts and the hero photo are ready (or after 1.2s at most)
+  var started = false;
+  function start() { if (!started) { started = true; requestAnimationFrame(function () { doc.classList.add('is-loaded'); }); } }
+  var heroImg = document.querySelector('.hero-photo img');
+  Promise.all([
+    document.fonts ? document.fonts.ready : Promise.resolve(),
+    heroImg && !heroImg.complete ? new Promise(function (r) { heroImg.addEventListener('load', r); heroImg.addEventListener('error', r); }) : Promise.resolve()
+  ]).then(start);
+  setTimeout(start, 1200);
+
+  // Header: solid background once the page scrolls
+  var header = document.querySelector('[data-header]');
+  function onScroll() { if (header) header.classList.toggle('is-scrolled', window.scrollY > 24); }
   onScroll();
   window.addEventListener('scroll', onScroll, { passive: true });
 
-  const navLinks = [...document.querySelectorAll('.nav-link')];
+  // Mobile menu
+  var btn = document.querySelector('[data-menu-btn]');
+  var menu = document.querySelector('[data-menu]');
+  function setMenu(open) {
+    if (!btn || !menu) return;
+    menu.classList.toggle('is-open', open);
+    btn.setAttribute('aria-expanded', String(open));
+    var l = btn.querySelector('[data-menu-label]'); if (l) l.textContent = open ? 'Close' : 'Menu';
+    if (open) header.classList.add('is-scrolled'); else onScroll();
+  }
+  if (btn) btn.addEventListener('click', function () { setMenu(btn.getAttribute('aria-expanded') !== 'true'); });
+  if (menu) menu.addEventListener('click', function (e) { if (e.target.closest('a')) setMenu(false); });
+
+  // Scroll reveals (once)
+  var revealEls = document.querySelectorAll('[data-reveal], [data-clip], .draw');
+  if ('IntersectionObserver' in window && !reduce) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add('is-in'); io.unobserve(en.target); } });
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.12 });
+    revealEls.forEach(function (el) { io.observe(el); });
+  } else {
+    revealEls.forEach(function (el) { el.classList.add('is-in'); });
+  }
+
+  // Stepped line in the job section draws as you scroll through it
+  var drawSvg = document.querySelector('[data-scroll-draw]');
+  if (drawSvg) {
+    var path = drawSvg.querySelector('path');
+    var section = drawSvg.closest('section');
+    var ticking = false;
+    function draw() {
+      ticking = false;
+      var r = section.getBoundingClientRect(), vh = window.innerHeight;
+      var p = Math.min(1, Math.max(0, (vh - r.top) / (vh * 0.9)));
+      drawSvg.style.clipPath = reduce ? 'none' : 'inset(-10px ' + ((1 - p) * 100).toFixed(2) + '% -10px 0)';
+    }
+    window.addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(draw); } }, { passive: true });
+    draw();
+  }
+
+  // Active nav item
+  var navLinks = document.querySelectorAll('[data-nav]');
   if ('IntersectionObserver' in window && navLinks.length) {
-    const io = new IntersectionObserver((entries) => {
-      entries.forEach((e) => {
-        if (!e.isIntersecting) return;
-        navLinks.forEach((a) => a.setAttribute('aria-current', a.hash === '#' + e.target.id ? 'true' : 'false'));
+    var navIo = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting) navLinks.forEach(function (a) { a.setAttribute('aria-current', String(a.getAttribute('href') === '#' + en.target.id)); });
       });
     }, { rootMargin: '-45% 0px -50% 0px' });
-    navLinks.forEach((a) => { const t = document.querySelector(a.hash); if (t) io.observe(t); });
+    ['services', 'job', 'reviews', 'contact'].forEach(function (id) { var s = document.getElementById(id); if (s) navIo.observe(s); });
   }
 
-  // Reveal job photos once.
-  const reveals = document.querySelectorAll('.reveal');
-  if (!reduce && 'IntersectionObserver' in window) {
-    const ro = new IntersectionObserver((entries) => {
-      entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); ro.unobserve(e.target); } });
-    }, { rootMargin: '0px 0px -8% 0px' });
-    reveals.forEach((el) => ro.observe(el));
-  } else {
-    reveals.forEach((el) => el.classList.add('in'));
+  // Services: the preview photo follows the row you hover or focus
+  var previews = document.querySelectorAll('[data-preview]');
+  document.querySelectorAll('[data-svc]').forEach(function (row) {
+    function show() {
+      var key = row.getAttribute('data-svc');
+      document.querySelectorAll('[data-svc]').forEach(function (r) { r.classList.toggle('is-active', r === row); });
+      previews.forEach(function (p) {
+        var on = p.getAttribute('data-preview') === key;
+        if (p.tagName === 'IMG') p.classList.toggle('is-on', on); else p.style.opacity = on ? '1' : '0';
+      });
+    }
+    row.addEventListener('mouseenter', show);
+    row.addEventListener('focusin', show);
+  });
+
+  // Lightbox
+  var photos = [
+    ['slate-roof', 'A newly slated roof with two rooflights'],
+    ['flat-before', 'Flat roof, 01: before'],
+    ['flat-prepared', 'Flat roof, 02: prepared'],
+    ['flat-halfway', 'Flat roof, 03: the new finish going on'],
+    ['flat-finished', 'Flat roof, 04: finished'],
+    ['flat-prepared-2', 'The same roof, prepared, looking toward the house'],
+    ['flat-finished-2', 'The same roof, finished'],
+    ['flat-finished-3', 'The same roof, finished along the gutter edge'],
+    ['flat-roof-skylights', 'Another flat roof, before work']
+  ];
+  var lb = document.querySelector('[data-lb]');
+  if (lb) {
+  var lbImg = lb.querySelector('[data-lb-img]');
+  var lbCap = lb.querySelector('[data-lb-cap]');
+  var lbCount = lb.querySelector('[data-lb-count]');
+  var idx = 0, lastFocus = null;
+  function show(i) {
+    idx = (i + photos.length) % photos.length;
+    lbImg.style.opacity = '0';
+    var src = 'images/work/' + photos[idx][0] + '.webp';
+    var pre = new Image();
+    pre.onload = function () { lbImg.src = src; lbImg.alt = photos[idx][1]; lbImg.style.opacity = '1'; };
+    pre.src = src;
+    lbCap.textContent = photos[idx][1];
+    lbCount.textContent = (idx + 1) + ' of ' + photos.length;
+  }
+  function openLb(i) {
+    lastFocus = document.activeElement;
+    lb.classList.remove('hidden'); lb.classList.add('flex');
+    requestAnimationFrame(function () { lb.classList.add('is-open'); });
+    document.body.style.overflow = 'hidden';
+    show(i);
+    lb.querySelector('[data-lb-close]').focus();
+  }
+  function closeLb() {
+    lb.classList.remove('is-open');
+    document.body.style.overflow = '';
+    setTimeout(function () { lb.classList.add('hidden'); lb.classList.remove('flex'); }, reduce ? 0 : 250);
+    if (lastFocus) lastFocus.focus();
+  }
+  document.querySelectorAll('[data-lb-open]').forEach(function (el) {
+    el.addEventListener('click', function () { openLb(parseInt(el.getAttribute('data-lb-open'), 10)); });
+  });
+  lb.querySelector('[data-lb-close]').addEventListener('click', closeLb);
+  lb.querySelector('[data-lb-prev]').addEventListener('click', function () { show(idx - 1); });
+  lb.querySelector('[data-lb-next]').addEventListener('click', function () { show(idx + 1); });
+  lb.addEventListener('click', function (e) { if (e.target === lb || e.target.hasAttribute('data-lb-stage')) closeLb(); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { if (!lb.classList.contains('hidden')) closeLb(); else setMenu(false); }
+    if (lb.classList.contains('hidden')) return;
+    if (e.key === 'ArrowLeft') show(idx - 1);
+    if (e.key === 'ArrowRight') show(idx + 1);
+    if (e.key === 'Tab') { // keep focus inside the viewer
+      var f = Array.prototype.filter.call(lb.querySelectorAll('button'), function (b) { return b.offsetParent; });
+      if (!f.length) return;
+      if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+      else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+    }
+  });
+  var tx = null;
+  lb.addEventListener('touchstart', function (e) { tx = e.touches[0].clientX; }, { passive: true });
+  lb.addEventListener('touchend', function (e) {
+    if (tx === null) return;
+    var dx = e.changedTouches[0].clientX - tx; tx = null;
+    if (Math.abs(dx) > 40) show(idx + (dx < 0 ? 1 : -1));
+  });
+
   }
 
-  // Lightbox: arrows, Esc, swipe, focus returned on close.
-  const lb = document.getElementById('lightbox');
-  const items = [...document.querySelectorAll('[data-lb]')];
-  if (lb && items.length) {
-    const img = lb.querySelector('img');
-    const cap = lb.querySelector('figcaption');
-    let i = 0, opener = null, x0 = null;
-    const show = (n) => {
-      i = (n + items.length) % items.length;
-      const a = items[i], t = a.querySelector('img');
-      img.style.opacity = '0';
-      img.onload = () => { img.style.opacity = '1'; };
-      img.src = a.getAttribute('href');
-      img.alt = t ? t.alt : '';
-      cap.textContent = a.dataset.caption || '';
-    };
-    const open = (n, from) => {
-      opener = from; lb.hidden = false; show(n);
-      requestAnimationFrame(() => lb.classList.add('open'));
-      document.body.style.overflow = 'hidden';
-      lb.querySelector('[data-close]').focus();
-    };
-    const close = () => {
-      lb.classList.remove('open');
-      document.body.style.overflow = '';
-      setTimeout(() => { lb.hidden = true; }, reduce ? 0 : 230);
-      if (opener) opener.focus();
-    };
-    items.forEach((a, n) => a.addEventListener('click', (e) => { e.preventDefault(); open(n, a); }));
-    lb.querySelector('[data-close]').addEventListener('click', close);
-    lb.querySelector('[data-prev]').addEventListener('click', () => show(i - 1));
-    lb.querySelector('[data-next]').addEventListener('click', () => show(i + 1));
-    lb.addEventListener('click', (e) => { if (e.target === lb) close(); });
-    document.addEventListener('keydown', (e) => {
-      if (lb.hidden) return;
-      if (e.key === 'Escape') close();
-      if (e.key === 'ArrowLeft') show(i - 1);
-      if (e.key === 'ArrowRight') show(i + 1);
-      if (e.key === 'Tab') {
-        const f = [...lb.querySelectorAll('button')];
-        const first = f[0], last = f[f.length - 1];
-        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
-      }
-    });
-    lb.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
-    lb.addEventListener('touchend', (e) => {
-      if (x0 === null) return;
-      const dx = e.changedTouches[0].clientX - x0;
-      if (Math.abs(dx) > 45) show(dx < 0 ? i + 1 : i - 1);
-      x0 = null;
-    });
-  }
-
-  // Quote form: inline validation, then a sending state.
-  const form = document.getElementById('quote');
+  // Form: inline validation, then a sending state
+  var form = document.querySelector('[data-form]');
   if (form) {
-    const rules = {
-      name: (v) => v.trim().length > 1,
-      phone: (v) => v.replace(/[^0-9]/g, '').length >= 6,
-      email: (v) => v.trim() === '' || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()),
-      message: (v) => v.trim().length > 3,
-    };
-    const check = (el) => {
-      const ok = rules[el.name] ? rules[el.name](el.value) : true;
-      el.setAttribute('aria-invalid', ok ? 'false' : 'true');
-      const err = document.getElementById('e-' + el.name);
-      if (err) err.classList.toggle('hidden', ok);
-      return ok;
-    };
-    Object.keys(rules).forEach((n) => {
-      const el = form.elements[n];
-      el.addEventListener('blur', () => { if (el.value) check(el); });
-      el.addEventListener('input', () => { if (el.getAttribute('aria-invalid') === 'true') check(el); });
+    var fields = form.querySelectorAll('input:not([type=hidden]):not([name=_honey]), textarea');
+    function check(f) { var bad = !f.checkValidity(); f.classList.toggle('is-invalid', bad); f.setAttribute('aria-invalid', String(bad)); return !bad; }
+    fields.forEach(function (f) {
+      f.addEventListener('blur', function () { if (f.value) check(f); });
+      f.addEventListener('input', function () { if (f.classList.contains('is-invalid')) check(f); });
     });
-    form.addEventListener('submit', (e) => {
-      const bad = Object.keys(rules).map((n) => form.elements[n]).filter((el) => !check(el));
-      if (bad.length) { e.preventDefault(); bad[0].focus(); return; }
-      const btn = form.querySelector('[type=submit]');
-      btn.disabled = true;
-      btn.querySelector('[data-label]').textContent = 'Sending…';
+    form.addEventListener('submit', function (e) {
+      var ok = true, first = null;
+      fields.forEach(function (f) { if (!check(f)) { ok = false; first = first || f; } });
+      if (!ok) { e.preventDefault(); first.focus(); return; }
+      var b = form.querySelector('[data-submit]');
+      b.disabled = true; b.style.opacity = '0.75';
+      form.querySelector('[data-submit-label]').textContent = 'Sending…';
     });
   }
 })();

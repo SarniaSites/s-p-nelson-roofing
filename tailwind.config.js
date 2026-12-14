@@ -1,32 +1,35 @@
 /** @type {import('tailwindcss').Config} */
-// S P Nelson Roofing. Every colour was sampled from the client's own logo
-// (_fb-pack/images/profile.jpg) or their Facebook cover photo of a slate roof
-// (_fb-pack/images/cover.jpg). See README for the table.
+// S P Nelson Roofing. Every colour is sampled from the client's own logo (_fb-pack/images/profile.jpg)
+// or cover photo (_fb-pack/images/cover.jpg). See the README brand table.
 module.exports = {
   content: ['./*.html', './assets/js/**/*.js'],
   theme: {
     extend: {
       colors: {
-        // ACTION: the red of the "S.P NELSON ROOFING" lettering in the logo (#93121B).
-        // Reserved for things you can tap: Call, Get a quote, links, focus rings.
-        action: { DEFAULT: '#93121B', 700: '#7A0F16', 800: '#610C12', 100: '#F6DEDF' },
-        // BRAND: the stepped tiles on the logo's roof (#BE1109). Small fills and rules only.
-        brand: { DEFAULT: '#BE1109' },
-        // MAROON: the dark roof line under the tiles in the logo (#4E1011). Footer ground.
-        maroon: { DEFAULT: '#4E1011', 900: '#3A0C0D' },
-        // INK: the banner's slate (#484C53) taken down to a near-black, never #000.
-        ink: { DEFAULT: '#1E2227', 800: '#2A2F35', 600: '#484C53', 500: '#5C616A' },
-        // SURFACE: the banner's pale sky and lead flashing (#E3E7EC), lifted to an off-white.
-        surface: { DEFAULT: '#F3F4F5', 50: '#F9FAFA', 200: '#E3E7EC', 300: '#CDD3DA' },
+        // ACTION: the red of the logo's stepped roof (#DC3735), deepened so white text passes 5:1.
+        // Reserved for Call, Quote, links and focus rings.
+        action: { DEFAULT: '#C42A2B', 700: '#A82123', 800: '#8C1B1D' },
+        // BRAND: the logo lettering (#93121B) and the dark roof band under the steps (#4D1211).
+        brand: { DEFAULT: '#93121B', 700: '#7E1018', dark: '#4D1211' },
+        // BLUSH: the pale pink anti-aliasing in the logo (#E6A8A8 / #FBD9D6); small accents on dark grounds.
+        blush: { DEFAULT: '#E6A8A8', 100: '#FBD9D6' },
+        // NIGHT: the logo's roof band (#4D1211) taken almost to black. Hero, contact and footer ground.
+        night: { DEFAULT: '#2A1012', 800: '#361416', 700: '#4A1D1F' },
+        // SLATE: the new slates in the cover photo (#484C53 / #666B74) and its pale sky (#E3E7EC).
+        slate: { DEFAULT: '#484C53', 500: '#666B74', 300: '#B6BCC6', 200: '#E3E7EC', 100: '#EEF0F3' },
+        // SURFACE: the logo's white ground (#FEFEFD) warmed a touch toward its pink (#FBD9D6).
+        surface: { DEFAULT: '#F6F4F2', 50: '#FBFAF9', 200: '#EAE5E2' },
+        // INK: body text, a dark tinted toward the logo maroon. Muted ink for secondary text.
+        ink: { DEFAULT: '#26191A', muted: '#5A4E4F' },
+        cream: '#F4EDE8',
       },
       fontFamily: {
-        // Display: the logo is set in heavy roman capitals, so a bold transitional serif.
-        display: ['"Libre Baskerville"', 'Georgia', '"Times New Roman"', 'serif'],
-        // Body: a sturdy, plain grotesque from the same family of revivals.
-        sans: ['"Libre Franklin Variable"', '"Libre Franklin"', 'system-ui', 'sans-serif'],
+        // Display: the logo is set in heavy roman capitals; Zilla Slab is the sturdier, trade version of that.
+        display: ['"Zilla Slab"', 'Rockwell', 'Georgia', 'serif'],
+        // Body: Work Sans, plain and easy to read at 17-18px.
+        sans: ['"Work Sans Variable"', '"Work Sans"', 'system-ui', 'sans-serif'],
       },
-      maxWidth: { site: '1220px' },
-      transitionTimingFunction: { out: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+      maxWidth: { wrap: '1220px' },
     },
   },
   plugins: [],
